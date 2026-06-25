@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Second Brain</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #181b22; --panel2: #1f242d; --border: #2a3039;
+    --text: #e6e9ef; --muted: #8b94a3; --accent: #6ea8fe; --accent2: #7ee0a8;
+    --danger: #ff6b6b; --chip: #243043;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  h1 span { color: var(--accent); }
+  .stats { display: flex; gap: 14px; color: var(--muted); font-size: 12px; margin-left: auto; flex-wrap: wrap; }
+  .stats b { color: var(--text); }
+  main { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tabs button { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+  .tabs button.active { color: var(--text); border-color: var(--accent); background: var(--panel2); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  input, textarea, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font: inherit; }
+  textarea { resize: vertical; min-height: 70px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 120px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  button.primary { background: var(--accent); color: #0b1020; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 5px 10px; border-radius: 7px; cursor: pointer; font-size: 12px; }
+  button.ghost:hover { color: var(--text); }
+  button.del:hover { color: var(--danger); border-color: var(--danger); }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .card .content { white-space: pre-wrap; }
+  .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .chip { background: var(--chip); color: #cfe0ff; padding: 2px 8px; border-radius: 20px; font-size: 11px; }
+  .type { text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .type.user { color: #ffd479; } .type.project { color: var(--accent2); } .type.feedback { color: #ff9ecb; }
+  .type.reference { color: #b3a4ff; } .type.note { color: var(--muted); }
+  .score { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); text-align: center; padding: 30px; }
+  .cardhead { display: flex; justify-content: space-between; gap: 10px; }
+  .actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  /* Graph */
+  .graphwrap { position: relative; }
+  #graphCanvas { width: 100%; height: 540px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; cursor: grab; }
+  #graphCanvas:active { cursor: grabbing; }
+  .graphwrap:fullscreen { background: var(--bg); }
+  .graphwrap:fullscreen #graphCanvas { height: 100vh; border: none; border-radius: 0; }
+  .fsbtn { position: absolute; top: 12px; left: 12px; z-index: 5; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+  .fsbtn:hover { border-color: var(--accent); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .nodedetail { position: absolute; top: 12px; right: 12px; width: 280px; max-height: 480px; overflow:auto; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; display: none; }
+  .nodedetail.show { display: block; }
+  .nodedetail .x { float: right; cursor: pointer; color: var(--muted); }
+  .nodedetail .linkrow { padding: 5px 0; border-top: 1px solid var(--border); }
+  .nodedetail .rel { color: var(--accent); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  /* Settings */
+  .setrow { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .setrow label { margin: 0; flex: 0 0 150px; color: var(--text); }
+  .setrow input[type=time], .setrow input[type=number] { flex: 0 0 120px; }
+  .setrow input[type=checkbox] { width: auto; flex: 0 0 auto; }
+  .switch { color: var(--muted); font-size: 12px; }
+  .snaprow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 12px; }
+  .snaprow .grow { flex: 1; }
+  .runrow { padding: 8px 10px; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+  .badge { padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+  .badge.ok { background: #143524; color: var(--accent2); } .badge.error { background: #3a1620; color: var(--danger); } .badge.running { background: #243043; color: var(--accent); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--danger); border-radius: 12px; padding: 20px; width: 380px; }
+  .modal h3 { margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Second<span>Brain</span></h1>
+  <div class="stats" id="stats">…</div>
+</header>
+<main>
+  <div class="tabs">
+    <button data-tab="search" class="active">Search</button>
+    <button data-tab="browse">Browse</button>
+    <button data-tab="graph">Graph</button>
+    <button data-tab="add">Add</button>
+    <button data-tab="distill">Distill</button>
+    <button data-tab="review">Review</button>
+    <button data-tab="settings">Settings</button>
+  </div>
+
+  <section id="tab-search">
+    <div class="panel">
+      <div class="row">
+        <input id="q" placeholder="Ask in natural language… (e.g. what does the user prefer?)" style="flex: 3" />
+        <select id="mode" style="flex: 1">
+          <option value="hybrid">Hybrid</option>
+          <option value="semantic">Semantic</option>
+          <option value="keyword">Keyword</option>
+        </select>
+        <button class="primary" id="searchBtn" style="flex: 0 0 auto">Search</button>
+      </div>
+      <div class="hint">
+        Hybrid fuses semantic similarity with keyword matching, then boosts by importance/recency/access.
+        <label style="margin-left:10px"><input type="checkbox" id="graph" /> graph-boost</label>
+        <label style="margin-left:8px"><input type="checkbox" id="rerank" /> LLM rerank (slower)</label>
+      </div>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section id="tab-browse" hidden>
+    <div class="panel row">
+      <select id="filterType"><option value="">All types</option></select>
+      <input id="filterTags" placeholder="filter by tags (comma-separated)" />
+      <button class="primary" id="browseBtn" style="flex:0 0 auto">Refresh</button>
+    </div>
+    <div id="browseList"></div>
+  </section>
+
+  <section id="tab-add" hidden>
+    <div class="panel">
+      <label>Content</label>
+      <textarea id="addContent" placeholder="A clear, self-contained statement to remember…"></textarea>
+      <div class="row">
+        <div><label>Type</label><select id="addType">
+          <option>note</option><option>user</option><option>project</option><option>feedback</option><option>reference</option>
+        </select></div>
+        <div><label>Importance (1-5)</label><input id="addImportance" type="number" min="1" max="5" value="3" /></div>
+      </div>
+      <label>Tags (comma-separated)</label>
+      <input id="addTags" placeholder="preferences, architecture" />
+      <div style="margin-top:12px"><button class="primary" id="addBtn">Save memory</button> <span id="addMsg" class="hint"></span></div>
+    </div>
+  </section>
+
+  <section id="tab-distill" hidden>
+    <div class="panel">
+      <label>Raw text (notes, a transcript, a doc)</label>
+      <textarea id="distillText" style="min-height:160px" placeholder="Paste raw text — a local model extracts atomic memories and saves them."></textarea>
+      <div style="margin-top:12px"><button class="primary" id="distillBtn">Distill &amp; save</button> <span id="distillMsg" class="hint"></span></div>
+    </div>
+    <div id="distillResult"></div>
+  </section>
+
+  <section id="tab-graph" hidden>
+    <div class="panel row">
+      <select id="graphType"><option value="">All types</option></select>
+      <input id="graphTags" placeholder="filter by tags (comma-separated)" />
+      <button class="primary" id="graphBtn" style="flex:0 0 auto">Reload</button>
+    </div>
+    <div class="graphwrap">
+      <div id="graphCanvas"></div>
+      <button class="fsbtn" id="graphFs" title="Toggle full screen">⛶ Full screen</button>
+      <div class="nodedetail" id="nodeDetail"></div>
+    </div>
+    <div class="legend" id="graphLegend"></div>
+    <div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a node for details · edge length reflects similarity.</div>
+    <div id="graphErr" style="color:#ff8a8a;font-size:12px;margin-top:6px;white-space:pre-wrap"></div>
+  </section>
+
+  <section id="tab-review" hidden>
+    <div class="panel row">
+      <button class="primary" id="reflectBtn" style="flex:0 0 auto">Run reflect now</button>
+      <span id="reviewMsg" class="hint" style="align-self:center"></span>
+      <span class="hint" style="margin-left:auto;align-self:center">Candidates mined from captured sessions — approve to add to memory, or reject.</span>
+    </div>
+    <div id="candidateList"></div>
+  </section>
+
+  <section id="tab-settings" hidden>
+    <div class="panel">
+      <h1 style="font-size:15px">🎚️ Ranking weights</h1>
+      <div class="hint">How retrieval scores memories on top of relevance (RRF). Higher = more influence. Applies to Search, MCP, and the auto-recall hook live (no restart).</div>
+      <div class="setrow"><label>Importance</label><input type="number" id="rankImp" min="0" max="1" step="0.01" /><span class="switch">boost by importance (1–5)</span></div>
+      <div class="setrow"><label>Recency</label><input type="number" id="rankRec" min="0" max="1" step="0.01" /><span class="switch">boost newer memories</span></div>
+      <div class="setrow"><label>Access</label><input type="number" id="rankAcc" min="0" max="1" step="0.01" /><span class="switch">boost frequently recalled</span></div>
+      <div class="setrow"><label>Half-life (days)</label><input type="number" id="rankHalf" min="1" max="3650" step="1" /><span class="switch">recency decay half-life</span></div>
+      <div class="setrow"><label>Graph boost</label><input type="number" id="rankGraph" min="0" max="1" step="0.01" /><span class="switch">score lent to linked neighbors</span></div>
+      <div style="margin-top:10px">
+        <button class="primary" id="rankSave">Save weights</button>
+        <span id="rankMsg" class="hint"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h1 style="font-size:15px">💤 Dreaming</h1>
+      <div class="hint">A consolidation pass that merges near-duplicates, refines wording, and auto-links related memories. Runs automatically on the schedule below (the API must be running), and takes a safety snapshot first.</div>
+      <div class="setrow"><label>Enabled</label><input type="checkbox" id="dreamEnabled" /><span class="switch" id="dreamState"></span></div>
+      <div class="setrow"><label>Time of day</label><input type="time" id="dreamTime" /></div>
+      <div class="setrow"><label>Every N days</label><input type="number" id="dreamEvery" min="1" max="60" /></div>
+      <div class="setrow"><label>Merge threshold</label><input type="number" id="dreamMerge" min="0.5" max="1" step="0.01" /><span class="switch">cosine sim to merge (0.90 ≈ near-duplicate)</span></div>
+      <div class="setrow"><label>Link threshold</label><input type="number" id="dreamLink" min="0.5" max="1" step="0.01" /><span class="switch">cosine sim to auto-link</span></div>
+      <div class="setrow"><label>Max refine / run</label><input type="number" id="dreamRefine" min="0" max="200" /></div>
+      <div style="margin-top:10px">
+        <button class="primary" id="dreamSave">Save schedule</button>
+        <button class="ghost" id="dreamNow">Run now</button>
+        <span id="dreamMsg" class="hint"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h1 style="font-size:15px">🪞 Reflect (capture → promote)</h1>
+      <div class="hint">Mines captured sessions into candidate memories for the <b>Review</b> tab (nothing is promoted automatically). Needs the opt-in capture hook + the API running. Off by default.</div>
+      <div class="setrow"><label>Enabled</label><input type="checkbox" id="reflectEnabled" /><span class="switch" id="reflectState"></span></div>
+      <div class="setrow"><label>Time of day</label><input type="time" id="reflectTime" /></div>
+      <div class="setrow"><label>Every N days</label><input type="number" id="reflectEvery" min="1" max="60" /></div>
+      <div class="setrow"><label>Batch / run</label><input type="number" id="reflectBatch" min="1" max="200" /><span class="switch">max sessions mined per run</span></div>
+      <div style="margin-top:10px">
+        <button class="primary" id="reflectSave">Save schedule</button>
+        <button class="ghost" id="reflectNow">Run now</button>
+        <span id="reflectSchedMsg" class="hint"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h1 style="font-size:15px">🗑️ Forget (decay + contradiction)</h1>
+      <div class="hint">Archives old, low-importance, rarely-recalled memories (never <b>user</b>-type or importance ≥ 4) and auto-supersedes contradictions. <b>Reversible</b> — archived memories drop out of recall but are kept, and un-archive on access. Takes a snapshot first. Off by default.</div>
+      <div class="setrow"><label>Enabled</label><input type="checkbox" id="forgetEnabled" /><span class="switch" id="forgetState"></span></div>
+      <div class="setrow"><label>Time of day</label><input type="time" id="forgetTime" /></div>
+      <div class="setrow"><label>Every N days</label><input type="number" id="forgetEvery" min="1" max="60" /></div>
+      <div class="setrow"><label>Stale after (days)</label><input type="number" id="forgetStale" min="7" max="3650" /></div>
+      <div class="setrow"><label>Max archive / run</label><input type="number" id="forgetMax" min="1" max="500" /></div>
+      <div class="setrow"><label>Resolve contradictions</label><input type="checkbox" id="forgetContra" /></div>
+      <div style="margin-top:10px">
+        <button class="primary" id="forgetSave">Save schedule</button>
+        <button class="ghost" id="forgetNow">Run now</button>
+        <span id="forgetMsg" class="hint"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h1 style="font-size:15px">🩺 Memory health</h1>
+      <div id="healthStats" class="hint">…</div>
+      <div style="margin-top:8px">
+        <button class="ghost" id="healthRefresh">Refresh</button>
+        <button class="ghost" id="archToggle">Show archived</button>
+      </div>
+      <div id="archList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="panel">
+      <h1 style="font-size:15px">🧊 Brain-Freeze</h1>
+      <div class="hint">Point-in-time database snapshots. The last N days are kept; older ones are pruned automatically.</div>
+      <div class="setrow"><label>Enabled</label><input type="checkbox" id="freezeEnabled" /><span class="switch" id="freezeState"></span></div>
+      <div class="setrow"><label>Time of day</label><input type="time" id="freezeTime" /></div>
+      <div class="setrow"><label>Every N days</label><input type="number" id="freezeEvery" min="1" max="60" /></div>
+      <div class="setrow"><label>Retention (days)</label><input type="number" id="freezeRetention" min="1" max="365" /></div>
+      <div style="margin-top:10px">
+        <button class="primary" id="freezeSave">Save schedule</button>
+        <button class="ghost" id="freezeNow">Freeze now</button>
+        <span id="freezeMsg" class="hint"></span>
+      </div>
+      <div id="snapList" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel">
+      <h1 style="font-size:15px">Recent dream runs</h1>
+      <div id="dreamRuns" style="margin-top:8px"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="restoreModal">
+  <div class="modal">
+    <h3 style="color:var(--danger)">Restore snapshot?</h3>
+    <p class="hint" id="restoreInfo"></p>
+    <p class="hint">This <b>overwrites the entire database</b> with the snapshot. Type <b>RESTORE</b> to confirm.</p>
+    <input id="restoreConfirm" placeholder="RESTORE" />
+    <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end">
+      <button class="ghost" id="restoreCancel">Cancel</button>
+      <button class="primary" id="restoreGo" style="background:var(--danger);color:#fff">Restore</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/3d-force-graph.min.js"></script>
+<script>
+const BASE = location.protocol === "file:" ? "http://localhost:8088" : "";
+const api = (p, opt, timeoutMs = 20000) => {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  return fetch(BASE + "/api" + p, { headers: { "content-type": "application/json" }, signal: ctrl.signal, ...opt })
+    .then(r => r.json())
+    .finally(() => clearTimeout(t));
+};
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+function card(m, opts = {}) {
+  const tags = (m.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join(" ");
+  const score = opts.score != null ? `<span class="score">${opts.score.toFixed(3)}</span>` : "";
+  const sim = m.similarity != null ? ` · sim ${m.similarity.toFixed(2)}` : "";
+  const kw = m.keywordRank != null ? ` · kw ${Number(m.keywordRank).toFixed(2)}` : "";
+  return `<div class="card" data-id="${m.id}">
+    <div class="cardhead">
+      <div class="content">${esc(m.content)}</div>
+      <div class="actions">
+        <button class="ghost edit">edit</button>
+        <button class="ghost del">delete</button>
+      </div>
+    </div>
+    <div class="meta">
+      <span class="type ${esc(m.type)}">${esc(m.type)}</span> ${tags}
+      ${score}${sim}${kw}
+      <span style="margin-left:auto">${new Date(m.created_at).toLocaleDateString()}</span>
+    </div>
+  </div>`;
+}
+
+async function loadStats() {
+  const s = await api("/stats");
+  const types = Object.entries(s.byType || {}).map(([k, v]) => `${k} <b>${v}</b>`).join(" · ");
+  el("stats").innerHTML = `<span>total <b>${s.total}</b></span><span>${types}</span><span>tags <b>${s.totalTags}</b></span>`;
+}
+
+function wireCards(container) {
+  container.querySelectorAll(".del").forEach(b => b.onclick = async (e) => {
+    const id = e.target.closest(".card").dataset.id;
+    if (!confirm("Delete this memory?")) return;
+    await api("/memories/" + id, { method: "DELETE" });
+    e.target.closest(".card").remove();
+    loadStats();
+  });
+  container.querySelectorAll(".edit").forEach(b => b.onclick = async (e) => {
+    const cardEl = e.target.closest(".card");
+    const id = cardEl.dataset.id;
+    const cur = cardEl.querySelector(".content").textContent;
+    const next = prompt("Edit memory content:", cur);
+    if (next == null || next.trim() === cur) return;
+    const m = await api("/memories/" + id, { method: "PATCH", body: JSON.stringify({ content: next.trim() }) });
+    cardEl.querySelector(".content").textContent = m.content;
+  });
+}
+
+async function doSearch() {
+  const query = el("q").value.trim();
+  if (!query) return;
+  const rerank = el("rerank").checked, graph = el("graph").checked;
+  el("results").innerHTML = `<div class="empty">${rerank ? "Searching + reranking (local model)…" : "Searching…"}</div>`;
+  try {
+    const r = await api("/search", { method: "POST", body: JSON.stringify({ query, mode: el("mode").value, limit: 15, graph, rerank }) }, rerank ? 60000 : 20000);
+    el("results").innerHTML = r.hits.length
+      ? r.hits.map(h => card(h, { score: h.score })).join("")
+      : `<div class="empty">No memories found.</div>`;
+    wireCards(el("results"));
+  } catch (e) {
+    const msg = e.name === "AbortError" ? "Timed out — Ollama may be loading the model. Wait a moment and try again." : String(e);
+    el("results").innerHTML = `<div class="empty" style="color:var(--danger)">${esc(msg)}</div>`;
+  }
+}
+
+async function doBrowse() {
+  const params = new URLSearchParams();
+  if (el("filterType").value) params.set("type", el("filterType").value);
+  if (el("filterTags").value.trim()) params.set("tags", el("filterTags").value.trim());
+  params.set("limit", "100");
+  const list = await api("/memories?" + params.toString());
+  el("browseList").innerHTML = list.length ? list.map(m => card(m)).join("") : `<div class="empty">No memories yet.</div>`;
+  wireCards(el("browseList"));
+}
+
+async function doAdd() {
+  const content = el("addContent").value.trim();
+  if (!content) return;
+  const body = {
+    content, type: el("addType").value,
+    importance: Number(el("addImportance").value) || 3,
+    tags: el("addTags").value.split(",").map(t => t.trim()).filter(Boolean),
+  };
+  const r = await api("/memories", { method: "POST", body: JSON.stringify(body) });
+  el("addMsg").textContent = r.error ? ("Error: " + r.error) : (r.deduped ? "Already existed (deduped)." : "Saved.");
+  if (!r.error) { el("addContent").value = ""; el("addTags").value = ""; loadStats(); }
+}
+
+async function doDistill() {
+  const text = el("distillText").value.trim();
+  if (!text) return;
+  el("distillMsg").textContent = "Distilling… (local model, may take a moment)";
+  el("distillBtn").disabled = true;
+  try {
+    const r = await api("/distill", { method: "POST", body: JSON.stringify({ text, source: "web-ui" }) });
+    if (r.error) { el("distillMsg").textContent = "Error: " + r.error; return; }
+    el("distillMsg").textContent = `Extracted ${r.extractedCount}, saved ${r.saved.length} (${r.dedupedCount} deduped).`;
+    el("distillResult").innerHTML = r.saved.map(m => card(m)).join("");
+    wireCards(el("distillResult"));
+    loadStats();
+  } finally { el("distillBtn").disabled = false; }
+}
+
+// Tabs
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  ["search", "browse", "graph", "add", "distill", "review", "settings"].forEach(t => el("tab-" + t).hidden = t !== b.dataset.tab);
+  if (b.dataset.tab === "browse") doBrowse();
+  if (b.dataset.tab === "graph") loadGraph();
+  if (b.dataset.tab === "review") loadReview();
+  if (b.dataset.tab === "settings") loadSettings();
+});
+
+// Type color map (mirrors the .type.* CSS).
+const TYPE_COLORS = { user: "#ffd479", project: "#7ee0a8", feedback: "#ff9ecb", reference: "#b3a4ff", note: "#8b94a3" };
+const typeColor = (t) => TYPE_COLORS[t] || "#8b94a3";
+
+// Populate type filters (Browse + Graph)
+["user", "project", "feedback", "reference", "note"].forEach(t => {
+  el("filterType").insertAdjacentHTML("beforeend", `<option value="${t}">${t}</option>`);
+  el("graphType").insertAdjacentHTML("beforeend", `<option value="${t}">${t}</option>`);
+});
+
+// ---------------- Graph (3D force-directed — vendored vasturiano/3d-force-graph) ----------------
+// The bundle (Three.js + d3-force-3d) is vendored under web/vendor so the UI stays offline
+// and build-free. The instance is created lazily on first view (the tab is hidden at load,
+// so the container has no size until then).
+let Graph3D = null;
+let selectedNode = null;
+let needsFit = false;   // frame all nodes once the layout settles after a (re)load
+const SYMMETRIC = new Set(["related", "duplicate_of"]);
+
+// Surface runtime errors (incl. async throws from the WebGL engine tick) onto the page,
+// so render failures are visible without opening devtools.
+function showGraphErr(msg) { const d = el("graphErr"); if (d) d.textContent = msg; }
+let errShown = false;
+window.addEventListener("error", (e) => {
+  if (errShown) return;                    // the render loop would repeat the same error every frame
+  errShown = true;
+  showGraphErr("Graph error: " + (e.message || (e.error && e.error.message) || String(e.error)));
+});
+
+// three r150+ (bundled in 3d-force-graph) requires WebGL2. Probe for it.
+function webglInfo() {
+  try {
+    const c = document.createElement("canvas");
+    if (c.getContext("webgl2")) return { ok: true, ver: 2 };
+    const gl1 = c.getContext("webgl") || c.getContext("experimental-webgl");
+    return { ok: false, ver: gl1 ? 1 : 0 };
+  } catch (e) { return { ok: false, ver: -1, err: e.message }; }
+}
+
+// Req 4 — edge length from similarity. Auto-links carry a cosine similarity in `weight`
+// (1 = identical), so more-similar memories are pulled closer together. Manual/typed links
+// have no similarity, so they get a neutral fixed length.
+function edgeDistance(link) {
+  if (link.auto && typeof link.weight === "number") return 24 + (1 - link.weight) * 240;
+  return 130;
+}
+
+// Resize the WebGL renderer to its container. 3d-force-graph otherwise defaults the renderer
+// to the full window size (so the centered scene falls outside the smaller container box and
+// looks empty). A ResizeObserver keeps the renderer matched to the container at all times.
+function sizeGraph() {
+  if (!Graph3D) return;
+  const wrap = el("graphCanvas");
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (w && h) Graph3D.width(w).height(h);
+}
+
+// Frame the whole node cloud. zoomToFit fires on a degenerate mid-sim bbox and leaves the
+// camera at its default distance (cluster looks like a dot), so we fit from the settled bbox.
+function fitCamera(ms = 600) {
+  if (!Graph3D) return;
+  const nd = Graph3D.graphData().nodes;
+  let mnx = 1/0, mny = 1/0, mnz = 1/0, mxx = -1/0, mxy = -1/0, mxz = -1/0;
+  nd.forEach(n => { if (!Number.isFinite(n.x)) return; mnx=Math.min(mnx,n.x); mny=Math.min(mny,n.y); mnz=Math.min(mnz,n.z); mxx=Math.max(mxx,n.x); mxy=Math.max(mxy,n.y); mxz=Math.max(mxz,n.z); });
+  if (!Number.isFinite(mnx)) return;
+  const cx = (mnx+mxx)/2, cy = (mny+mxy)/2, cz = (mnz+mxz)/2;
+  const size = Math.max(mxx-mnx, mxy-mny, mxz-mnz, 10);
+  Graph3D.cameraPosition({ x: cx, y: cy, z: cz + size * 1.6 + 60 }, { x: cx, y: cy, z: cz }, ms);
+}
+
+function buildGraphInstance() {
+  const wi = webglInfo();
+  if (!wi.ok) {
+    showGraphErr(`WebGL2 unavailable (this view reports WebGL${wi.ver}${wi.err ? " — " + wi.err : ""}). The 3D graph needs WebGL2. ` +
+      `Open http://localhost:8088 in Chrome/Edge with hardware acceleration ON (Settings → System → "Use graphics acceleration"), and check chrome://gpu.`);
+    return;
+  }
+  Graph3D = ForceGraph3D()(el("graphCanvas"))
+    .backgroundColor("#0c0d11")
+    .showNavInfo(false)
+    .nodeColor(n => typeColor(n.type))
+    .nodeVal(n => 1 + (n.degree || 0) + (n.importance || 3))  // sphere size ~ degree + importance
+    .nodeRelSize(5)
+    .nodeOpacity(0.95)
+    .nodeLabel(n => `<div style="max-width:240px;font:12px sans-serif"><b>${esc(n.type)}</b><br>${esc((n.content || "").slice(0, 140))}</div>`)
+    // Make links prominent: solid colors + global opacity, with manual/typed links bolder than auto-links.
+    .linkColor(l => l.auto ? "#7aa6ff" : "#d6d6e0")
+    .linkOpacity(0.6)
+    .linkWidth(l => l.auto ? 1 : 1.8)
+    .linkDirectionalArrowLength(l => SYMMETRIC.has(l.relation) ? 0 : 3.5)  // arrows on directed relations
+    .linkDirectionalArrowRelPos(1)
+    .cooldownTicks(150)                         // settle quickly (~2s) so onEngineStop fires for the camera fit
+    .onNodeClick(n => showNode(n))
+    .onBackgroundClick(() => hideNode())
+    .onEngineStop(() => { if (needsFit) { needsFit = false; fitCamera(800); } });
+  Graph3D.d3Force("link").distance(edgeDistance);
+  sizeGraph();
+  // Keep the renderer matched to the container (overrides 3d-force-graph's window-size default,
+  // and handles tab-show / fullscreen / window resize without manual recomputation).
+  new ResizeObserver(() => sizeGraph()).observe(el("graphCanvas"));
+}
+
+async function loadGraph() {
+  const params = new URLSearchParams();
+  if (el("graphType").value) params.set("type", el("graphType").value);
+  if (el("graphTags").value.trim()) params.set("tags", el("graphTags").value.trim());
+  const g = await api("/graph?" + params.toString());
+  if (!Graph3D) buildGraphInstance();
+  if (!Graph3D) return;   // WebGL2 unavailable — message already shown
+  sizeGraph();
+  const nodes = (g.nodes || []).map(n => ({ ...n }));
+  const links = (g.edges || []).map(e => ({
+    source: e.source_id, target: e.target_id,
+    relation: e.relation, weight: e.weight, auto: e.auto,
+  }));
+  needsFit = true;
+  Graph3D.graphData({ nodes, links });
+  // NOTE: do not call d3ReheatSimulation() here. graphData() reheats the sim itself, and its
+  // layout assignment happens in kapsule's async digest — reheating now flips engineRunning
+  // true before the layout exists, so the per-frame tick crashes on an undefined layout.
+  renderLegend(nodes, links);
+  // Frame the graph once it settles (onEngineStop, bounded by cooldownTicks). Fallback fit in
+  // case the engine stops without firing onEngineStop (e.g. a tiny graph that's already cool).
+  setTimeout(() => { if (needsFit) { needsFit = false; fitCamera(800); } }, 2500);
+}
+
+function renderLegend(nodes, links) {
+  const counts = {};
+  nodes.forEach(n => counts[n.type] = (counts[n.type] || 0) + 1);
+  el("graphLegend").innerHTML = Object.entries(counts).map(([t, c]) =>
+    `<span><span class="dot" style="background:${typeColor(t)}"></span>${t} (${c})</span>`).join("")
+    + `<span style="margin-left:auto">${nodes.length} nodes · ${links.length} links</span>`;
+}
+
+async function showNode(n) {
+  selectedNode = n;
+  const links = await api("/memories/" + n.id + "/links");
+  const linkHtml = links.length ? links.map(l =>
+    `<div class="linkrow"><span class="rel">${esc(l.link.relation)} ${l.direction === "out" ? "→" : "←"}</span><br>${esc(l.memory.content.slice(0, 120))}</div>`
+  ).join("") : `<div class="hint">No links yet.</div>`;
+  el("nodeDetail").innerHTML = `<span class="x" id="ndClose">✕</span>
+    <div class="type ${esc(n.type)}">${esc(n.type)}</div>
+    <div style="margin:6px 0; white-space:pre-wrap">${esc(n.content)}</div>
+    <div>${(n.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join(" ")}</div>
+    <button class="ghost" id="ndAuto" style="margin-top:8px">auto-link neighbors</button>
+    <div style="margin-top:8px"><b>Links</b></div>${linkHtml}`;
+  el("nodeDetail").classList.add("show");
+  el("ndClose").onclick = hideNode;
+  el("ndAuto").onclick = async () => {
+    const r = await api("/memories/" + n.id + "/autolink", { method: "POST", body: JSON.stringify({}) });
+    el("ndAuto").textContent = `created ${r.created} link(s) — reload`;
+    loadGraph();
+  };
+}
+function hideNode() { selectedNode = null; el("nodeDetail").classList.remove("show"); }
+el("graphBtn").onclick = loadGraph;
+
+// Req 3 — keep the embedded size by default; expand the graph to full screen on demand.
+el("graphFs").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else el("graphCanvas").parentElement.requestFullscreen?.();  // fullscreen the .graphwrap
+};
+document.addEventListener("fullscreenchange", () => {
+  el("graphFs").textContent = document.fullscreenElement ? "⛶ Exit full screen" : "⛶ Full screen";
+  setTimeout(sizeGraph, 80);  // let the layout settle, then resize the renderer
+});
+
+// ---------------- Review (candidate memories) ----------------
+const REVIEW_TYPES = ["user", "project", "feedback", "reference", "note"];
+async function loadReview() {
+  const list = await api("/candidates?status=pending&limit=200");
+  const wrap = el("candidateList");
+  if (!list.length) {
+    wrap.innerHTML = `<div class="empty">No pending candidates. Run reflect (or enable capture + the nightly reflect job).</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(c => {
+    const prov = c.provenance || {};
+    const meta = [prov.project ? "project: " + esc(prov.project) : "", c.novelty != null ? "novelty " + Number(c.novelty).toFixed(2) : ""].filter(Boolean).join(" · ");
+    const opts = REVIEW_TYPES.map(t => `<option value="${t}"${t === c.suggested_type ? " selected" : ""}>${t}</option>`).join("");
+    return `<div class="panel cand" data-id="${c.id}">
+      <textarea class="cand-content" style="min-height:70px">${esc(c.content)}</textarea>
+      <div class="row" style="margin-top:6px">
+        <select class="cand-type">${opts}</select>
+        <input class="cand-tags" placeholder="tags (comma-separated)" value="${esc((c.suggested_tags || []).join(', '))}" />
+        <input class="cand-imp" type="number" min="1" max="5" value="${c.suggested_importance || 3}" style="width:64px" title="importance" />
+        <button class="primary cand-approve" style="flex:0 0 auto">Approve</button>
+        <button class="ghost cand-reject" style="flex:0 0 auto">Reject</button>
+      </div>
+      ${meta ? `<div class="hint">${meta}</div>` : ""}
+    </div>`;
+  }).join("");
+  wrap.querySelectorAll(".cand").forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector(".cand-approve").onclick = async () => {
+      await api("/candidates/" + id + "/approve", { method: "POST", body: JSON.stringify({
+        content: card.querySelector(".cand-content").value.trim(),
+        type: card.querySelector(".cand-type").value,
+        tags: card.querySelector(".cand-tags").value.split(",").map(s => s.trim()).filter(Boolean),
+        importance: Number(card.querySelector(".cand-imp").value) || 3,
+      }) });
+      card.remove();
+    };
+    card.querySelector(".cand-reject").onclick = async () => {
+      await api("/candidates/" + id + "/reject", { method: "POST", body: JSON.stringify({}) });
+      card.remove();
+    };
+  });
+}
+el("reflectBtn").onclick = async () => {
+  el("reviewMsg").textContent = "Reflecting (local model)…";
+  try {
+    const r = await api("/reflect", { method: "POST", body: JSON.stringify({}) }, 120000);
+    el("reviewMsg").textContent = `Mined ${r.sessions || 0} session(s) → ${r.candidates || 0} candidate(s).`;
+    loadReview();
+  } catch (e) { el("reviewMsg").textContent = "Reflect failed: " + e.message; }
+};
+
+// ---------------- Settings (dream + freeze schedules, snapshots) ----------------
+async function loadSettings() {
+  const s = await api("/settings");
+  el("dreamEnabled").checked = s.dream.enabled;
+  el("dreamTime").value = s.dream.time;
+  el("dreamEvery").value = s.dream.everyNDays;
+  el("dreamMerge").value = s.dream.mergeThreshold;
+  el("dreamLink").value = s.dream.linkThreshold;
+  el("dreamRefine").value = s.dream.maxRefine;
+  el("dreamState").textContent = s.dream.lastRun ? "last run " + new Date(s.dream.lastRun).toLocaleString() : "never run";
+  el("freezeEnabled").checked = s.freeze.enabled;
+  el("freezeTime").value = s.freeze.time;
+  el("freezeEvery").value = s.freeze.everyNDays;
+  el("freezeRetention").value = s.freeze.retentionDays;
+  el("freezeState").textContent = s.freeze.lastRun ? "last run " + new Date(s.freeze.lastRun).toLocaleString() : "never run";
+  el("reflectEnabled").checked = s.reflect.enabled;
+  el("reflectTime").value = s.reflect.time;
+  el("reflectEvery").value = s.reflect.everyNDays;
+  el("reflectBatch").value = s.reflect.batch;
+  el("reflectState").textContent = s.reflect.lastRun ? "last run " + new Date(s.reflect.lastRun).toLocaleString() : "never run";
+  el("forgetEnabled").checked = s.forget.enabled;
+  el("forgetTime").value = s.forget.time;
+  el("forgetEvery").value = s.forget.everyNDays;
+  el("forgetStale").value = s.forget.staleDays;
+  el("forgetMax").value = s.forget.maxArchive;
+  el("forgetContra").checked = s.forget.contradictions;
+  el("forgetState").textContent = s.forget.lastRun ? "last run " + new Date(s.forget.lastRun).toLocaleString() : "never run";
+  loadSnapshots();
+  loadDreamRuns();
+  loadRanking();
+  loadHealth();
+}
+
+async function saveForget() {
+  await api("/settings", { method: "PUT", body: JSON.stringify({ forget: {
+    enabled: el("forgetEnabled").checked,
+    time: el("forgetTime").value,
+    everyNDays: Number(el("forgetEvery").value) || 7,
+    staleDays: Number(el("forgetStale").value) || 90,
+    maxArchive: Number(el("forgetMax").value) || 50,
+    contradictions: el("forgetContra").checked,
+  } }) });
+  el("forgetMsg").textContent = "Saved.";
+  setTimeout(() => el("forgetMsg").textContent = "", 2000);
+}
+
+async function loadHealth() {
+  const s = await api("/stats");
+  const h = s.health || {};
+  el("healthStats").innerHTML =
+    `active <b>${h.active ?? 0}</b> · archived <b>${h.archived ?? 0}</b> · never-recalled <b>${h.neverRecalled ?? 0}</b> · ` +
+    `orphans <b>${h.orphans ?? 0}</b> · stale <b>${h.stale ?? 0}</b> · superseded <b>${h.superseded ?? 0}</b> · ` +
+    `pending candidates <b>${h.pendingCandidates ?? 0}</b>`;
+}
+
+let archShown = false;
+async function loadArchived() {
+  const rows = await api("/memories?archivedOnly=1&limit=200");
+  el("archList").innerHTML = rows.length ? rows.map(m =>
+    `<div class="snaprow" data-id="${m.id}">
+      <span class="grow">${esc(m.content.slice(0, 90))}</span>
+      <span class="switch">${esc(m.type)} · imp ${m.importance}</span>
+      <button class="ghost unarch">un-archive</button>
+    </div>`).join("") : `<div class="hint">No archived memories.</div>`;
+  el("archList").querySelectorAll(".unarch").forEach(b => b.onclick = async e => {
+    const id = e.target.closest(".snaprow").dataset.id;
+    await api("/memories/" + id + "/unarchive", { method: "POST", body: JSON.stringify({}) });
+    loadArchived(); loadHealth();
+  });
+}
+
+async function saveReflect() {
+  await api("/settings", { method: "PUT", body: JSON.stringify({ reflect: {
+    enabled: el("reflectEnabled").checked,
+    time: el("reflectTime").value,
+    everyNDays: Number(el("reflectEvery").value) || 1,
+    batch: Number(el("reflectBatch").value) || 20,
+  } }) });
+  el("reflectSchedMsg").textContent = "Saved.";
+  setTimeout(() => el("reflectSchedMsg").textContent = "", 2000);
+}
+
+async function loadRanking() {
+  const r = await api("/ranking");
+  el("rankImp").value = r.wImportance;
+  el("rankRec").value = r.wRecency;
+  el("rankAcc").value = r.wAccess;
+  el("rankHalf").value = r.halfLifeDays;
+  el("rankGraph").value = r.graphBoost;
+}
+
+async function saveRanking() {
+  await api("/ranking", { method: "PUT", body: JSON.stringify({
+    wImportance: Number(el("rankImp").value),
+    wRecency: Number(el("rankRec").value),
+    wAccess: Number(el("rankAcc").value),
+    halfLifeDays: Number(el("rankHalf").value) || 90,
+    graphBoost: Number(el("rankGraph").value),
+  }) });
+  el("rankMsg").textContent = "Saved.";
+  setTimeout(() => el("rankMsg").textContent = "", 2000);
+}
+
+async function saveDream() {
+  await api("/settings", { method: "PUT", body: JSON.stringify({ dream: {
+    enabled: el("dreamEnabled").checked,
+    time: el("dreamTime").value,
+    everyNDays: Number(el("dreamEvery").value) || 1,
+    mergeThreshold: Number(el("dreamMerge").value),
+    linkThreshold: Number(el("dreamLink").value),
+    maxRefine: Number(el("dreamRefine").value),
+  } }) });
+  el("dreamMsg").textContent = "Saved.";
+  setTimeout(() => el("dreamMsg").textContent = "", 2000);
+}
+
+async function saveFreeze() {
+  await api("/settings", { method: "PUT", body: JSON.stringify({ freeze: {
+    enabled: el("freezeEnabled").checked,
+    time: el("freezeTime").value,
+    everyNDays: Number(el("freezeEvery").value) || 1,
+    retentionDays: Number(el("freezeRetention").value) || 7,
+  } }) });
+  el("freezeMsg").textContent = "Saved.";
+  setTimeout(() => el("freezeMsg").textContent = "", 2000);
+}
+
+async function loadSnapshots() {
+  const snaps = await api("/snapshots");
+  el("snapList").innerHTML = `<b style="font-size:12px">Snapshots</b>` + (snaps.length ? snaps.map(s =>
+    `<div class="snaprow" data-id="${s.id}">
+      <span class="grow">${esc(s.filename)}</span>
+      <span class="switch">${(s.size_bytes/1024).toFixed(0)} KiB · ${esc(s.reason)} · ${new Date(s.created_at).toLocaleString()}</span>
+      <button class="ghost rest">restore</button>
+      <button class="ghost del">delete</button>
+    </div>`).join("") : `<div class="hint">No snapshots yet.</div>`);
+  el("snapList").querySelectorAll(".del").forEach(b => b.onclick = async e => {
+    const id = e.target.closest(".snaprow").dataset.id;
+    if (!confirm("Delete this snapshot file?")) return;
+    await api("/snapshots/" + id, { method: "DELETE" });
+    loadSnapshots();
+  });
+  el("snapList").querySelectorAll(".rest").forEach(b => b.onclick = e => {
+    const row = e.target.closest(".snaprow");
+    openRestore(row.dataset.id, row.querySelector(".grow").textContent);
+  });
+}
+
+async function loadDreamRuns() {
+  const runs = await api("/dream/runs");
+  el("dreamRuns").innerHTML = runs.length ? runs.map(r => {
+    const rep = r.report || {};
+    const detail = r.status === "error" ? esc(r.error || "error")
+      : `merged ${rep.merged||0} · deleted ${rep.deleted||0} · refined ${rep.refined||0} · links ${rep.linksCreated||0}${rep.snapshot ? " · 🧊 "+esc(rep.snapshot) : ""}`;
+    return `<div class="runrow"><span class="badge ${esc(r.status)}">${esc(r.status)}</span>
+      <span style="margin-left:8px">${new Date(r.started_at).toLocaleString()}</span>
+      <div style="margin-top:4px">${detail}</div></div>`;
+  }).join("") : `<div class="hint">No dream runs yet.</div>`;
+}
+
+// Restore modal
+let restoreId = null;
+function openRestore(id, name) {
+  restoreId = id;
+  el("restoreInfo").textContent = "Snapshot: " + name;
+  el("restoreConfirm").value = "";
+  el("restoreModal").classList.add("show");
+}
+el("restoreCancel").onclick = () => el("restoreModal").classList.remove("show");
+el("restoreGo").onclick = async () => {
+  if (el("restoreConfirm").value.trim() !== "RESTORE") { alert('Type RESTORE to confirm.'); return; }
+  el("restoreGo").disabled = true;
+  try {
+    const r = await api("/snapshots/" + restoreId + "/restore", { method: "POST", body: JSON.stringify({ confirm: true }) }, 120000);
+    if (r.error) { alert("Restore failed: " + r.error); return; }
+    el("restoreModal").classList.remove("show");
+    alert("Restored. " + (r.note || ""));
+    loadStats(); loadSettings();
+  } finally { el("restoreGo").disabled = false; }
+};
+
+el("dreamSave").onclick = saveDream;
+el("freezeSave").onclick = saveFreeze;
+el("rankSave").onclick = saveRanking;
+el("reflectSave").onclick = saveReflect;
+el("reflectNow").onclick = async () => {
+  el("reflectSchedMsg").textContent = "Reflecting (local model)…";
+  try {
+    const r = await api("/reflect", { method: "POST", body: JSON.stringify({}) }, 120000);
+    el("reflectSchedMsg").textContent = `${r.candidates || 0} candidate(s) — see Review tab.`;
+  } catch (e) { el("reflectSchedMsg").textContent = "Failed: " + e.message; }
+};
+el("forgetSave").onclick = saveForget;
+el("forgetNow").onclick = async () => {
+  if (!confirm("Run forget now? It archives low-value memories and supersedes contradictions (reversible; a snapshot is taken first).")) return;
+  el("forgetMsg").textContent = "Forgetting (snapshot + local model)…";
+  try {
+    const r = await api("/forget", { method: "POST", body: JSON.stringify({}) }, 180000);
+    el("forgetMsg").textContent = `Archived ${(r.decayedArchived || 0) + (r.supersededArchived || 0)} · contradictions ${r.contradictions || 0}.`;
+    loadHealth(); if (archShown) loadArchived();
+  } catch (e) { el("forgetMsg").textContent = "Failed: " + e.message; }
+};
+el("healthRefresh").onclick = loadHealth;
+el("archToggle").onclick = () => {
+  archShown = !archShown;
+  el("archToggle").textContent = archShown ? "Hide archived" : "Show archived";
+  el("archList").innerHTML = "";
+  if (archShown) loadArchived();
+};
+el("dreamNow").onclick = async () => {
+  el("dreamMsg").textContent = "Dreaming… (local model, may take a while)";
+  el("dreamNow").disabled = true;
+  try {
+    const r = await api("/dream", { method: "POST", body: JSON.stringify({}) }, 600000);
+    el("dreamMsg").textContent = r.error ? ("Error: " + r.error)
+      : `Done — merged ${r.merged}, deleted ${r.deleted}, refined ${r.refined}, links ${r.linksCreated}.`;
+    loadDreamRuns(); loadSnapshots(); loadStats();
+  } finally { el("dreamNow").disabled = false; }
+};
+el("freezeNow").onclick = async () => {
+  el("freezeMsg").textContent = "Snapshotting…";
+  el("freezeNow").disabled = true;
+  try {
+    const r = await api("/freeze", { method: "POST", body: JSON.stringify({}) }, 120000);
+    el("freezeMsg").textContent = r.error ? ("Error: " + r.error) : ("Saved " + r.filename);
+    loadSnapshots();
+  } finally { el("freezeNow").disabled = false; }
+};
+
+el("searchBtn").onclick = doSearch;
+el("q").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+el("browseBtn").onclick = doBrowse;
+el("addBtn").onclick = doAdd;
+el("distillBtn").onclick = doDistill;
+window.addEventListener("resize", () => { if (!el("tab-graph").hidden) sizeGraph(); });
+loadStats();
+</script>
+</body>
+</html>

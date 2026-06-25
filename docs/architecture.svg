@@ -1,0 +1,101 @@
+<svg viewBox="0 0 1200 850" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Second Brain — end-to-end flow</title>
+<desc>A central PostgreSQL + pgvector store with three loops: Recall (read) injects memories into agent prompts via hybrid search; Capture-to-Promote (grow) turns sessions and ChatGPT imports into reviewed candidate memories; Maintenance (curate) runs scheduled dream, forget and freeze jobs. Ollama provides local embeddings and the qwen3 model.</desc>
+<style>
+svg{--board:#FBFBF9;--ink:#2C2C2A;--mut:#5F5E5A;--line:#9C9B93;
+--rec:#185FA5;--recbg:#E6F1FB;--cap:#0F6E56;--capbg:#E1F5EE;
+--mnt:#993C1D;--mntbg:#FAECE7;--sto:#3C3489;--stobg:#EEEDFE;--ai:#993556;--aibg:#FBEAF0;--neu:#EDEBE3;}
+text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink);}
+.sub{fill:var(--mut);font-size:11px;}
+.ttl{font-size:14.5px;font-weight:600;}
+.zttl{font-size:13px;font-weight:700;}
+.box{fill:#FFFFFF;}
+.conn{stroke:var(--mut);stroke-width:1.7;fill:none;}
+.dash{stroke-dasharray:5 4;}
+.pill{font-size:8.5px;font-weight:700;}
+.lbl{font-size:11px;font-weight:600;}
+</style>
+<defs>
+<marker id="arw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 z" fill="var(--mut)"/></marker>
+</defs>
+
+<rect x="0" y="0" width="1200" height="850" rx="16" fill="var(--board)"/>
+<text x="40" y="40" font-size="24" font-weight="700">Second Brain — end-to-end flow</text>
+<text x="40" y="64" font-size="13" class="sub">Local, offline semantic memory for AI agents · PostgreSQL + pgvector · Ollama</text>
+
+<g>
+<rect x="700" y="26" width="13" height="13" rx="3" fill="var(--recbg)" stroke="var(--rec)"/><text x="719" y="37" font-size="11">① Recall</text>
+<rect x="788" y="26" width="13" height="13" rx="3" fill="var(--capbg)" stroke="var(--cap)"/><text x="807" y="37" font-size="11">② Capture→Promote</text>
+<rect x="940" y="26" width="13" height="13" rx="3" fill="var(--mntbg)" stroke="var(--mnt)"/><text x="959" y="37" font-size="11">③ Maintenance</text>
+<rect x="1064" y="26" width="13" height="13" rx="3" fill="var(--stobg)" stroke="var(--sto)"/><text x="1083" y="37" font-size="11">Store</text>
+<rect x="1132" y="26" width="13" height="13" rx="3" fill="var(--aibg)" stroke="var(--ai)"/><text x="1151" y="37" font-size="11">AI</text>
+</g>
+
+<rect x="40" y="92" width="1120" height="120" rx="14" fill="var(--recbg)" stroke="var(--rec)"/>
+<text x="58" y="114" class="zttl" fill="var(--rec)">① RECALL · read</text>
+<g>
+<rect x="70" y="132" width="160" height="58" rx="9" class="box" stroke="var(--rec)"/><text x="150" y="158" text-anchor="middle" class="ttl">Agent prompt</text><text x="150" y="176" text-anchor="middle" class="sub">Claude · Codex</text>
+<rect x="290" y="132" width="180" height="58" rx="9" class="box" stroke="var(--rec)"/><text x="380" y="158" text-anchor="middle" class="ttl">Recall hook</text><text x="380" y="176" text-anchor="middle" class="sub">UserPromptSubmit</text>
+<rect x="540" y="132" width="240" height="58" rx="9" class="box" stroke="var(--rec)"/><text x="660" y="157" text-anchor="middle" class="ttl">Hybrid retrieval</text><text x="660" y="175" text-anchor="middle" class="sub">vector ⊕ keyword → RRF → boost</text>
+<rect x="724" y="137" width="50" height="15" rx="7" fill="var(--recbg)" stroke="var(--rec)"/><text x="749" y="148" text-anchor="middle" class="pill" fill="var(--rec)">nomic·qwen3</text>
+<rect x="850" y="132" width="200" height="58" rx="9" class="box" stroke="var(--rec)"/><text x="950" y="158" text-anchor="middle" class="ttl">Inject context</text><text x="950" y="176" text-anchor="middle" class="sub">top-k memories</text>
+</g>
+<path class="conn" d="M230,161 L284,161" marker-end="url(#arw)"/>
+<path class="conn" d="M470,161 L534,161" marker-end="url(#arw)"/>
+<path class="conn" d="M780,161 L844,161" marker-end="url(#arw)"/>
+<path class="conn dash" d="M950,132 L950,108 L150,108 L150,132" marker-end="url(#arw)"/>
+<text x="550" y="104" text-anchor="middle" class="sub">recalled context feeds the answer</text>
+
+<rect x="40" y="244" width="272" height="172" rx="14" fill="var(--neu)" stroke="var(--line)"/>
+<text x="58" y="266" class="zttl" fill="var(--mut)">Direct writes · MCP / API</text>
+<rect x="56" y="278" width="240" height="34" rx="8" class="box" stroke="var(--line)"/><text x="166" y="300" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">save_memory</text><rect x="246" y="284" width="44" height="14" rx="7" fill="var(--neu)" stroke="var(--line)"/><text x="268" y="294" text-anchor="middle" class="pill" fill="var(--mut)">nomic</text>
+<rect x="56" y="318" width="240" height="34" rx="8" class="box" stroke="var(--line)"/><text x="166" y="340" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">distill_text</text><rect x="244" y="324" width="46" height="14" rx="7" fill="var(--neu)" stroke="var(--line)"/><text x="267" y="334" text-anchor="middle" class="pill" fill="var(--mut)">qwen3</text>
+<rect x="56" y="358" width="240" height="34" rx="8" class="box" stroke="var(--line)"/><text x="166" y="380" text-anchor="middle" style="font-size:12.5px;fill:var(--ink)">Web UI / REST</text>
+
+<rect x="340" y="244" width="360" height="172" rx="14" fill="var(--stobg)" stroke="var(--sto)"/>
+<text x="520" y="268" text-anchor="middle" class="zttl" fill="var(--sto)">PostgreSQL + pgvector</text>
+<rect x="356" y="282" width="312" height="36" rx="8" fill="#fff" stroke="var(--sto)" stroke-width="1.8"/><text x="512" y="305" text-anchor="middle" style="font-size:12.5px;font-weight:600">memories — vector(768) + full-text</text>
+<rect x="356" y="326" width="152" height="32" rx="8" class="box" stroke="var(--sto)"/><text x="432" y="346" text-anchor="middle" style="font-size:11.5px;fill:var(--ink)">memory_links</text>
+<rect x="516" y="326" width="152" height="32" rx="8" class="box" stroke="var(--sto)"/><text x="592" y="346" text-anchor="middle" style="font-size:11.5px;fill:var(--ink)">snapshots</text>
+<rect x="356" y="366" width="312" height="32" rx="8" class="box" stroke="var(--sto)"/><text x="512" y="386" text-anchor="middle" style="font-size:11.5px;fill:var(--ink)">app_settings · dream_runs · staging tables ②</text>
+
+<rect x="730" y="244" width="430" height="172" rx="14" fill="var(--aibg)" stroke="var(--ai)"/>
+<text x="945" y="268" text-anchor="middle" class="zttl" fill="var(--ai)">Ollama — local &amp; offline</text>
+<rect x="746" y="282" width="398" height="40" rx="8" class="box" stroke="var(--ai)"/><text x="945" y="307" text-anchor="middle" style="font-size:12.5px;font-weight:600">nomic-embed-text — embeddings · 768-d</text>
+<rect x="746" y="330" width="398" height="40" rx="8" class="box" stroke="var(--ai)"/><text x="945" y="355" text-anchor="middle" style="font-size:12.5px;font-weight:600">qwen3:8b — distill·reflect·dream·forget·rerank</text>
+<text x="945" y="392" text-anchor="middle" class="sub">think:false · called by ① retrieval, ② reflect, ③ dream/forget</text>
+
+<path class="conn" d="M312,330 L336,330" marker-end="url(#arw)"/><text x="324" y="322" text-anchor="middle" class="sub" style="font-size:10px">save</text>
+<path class="conn" d="M660,244 L660,194" marker-end="url(#arw)"/><text x="674" y="226" class="lbl" fill="var(--rec)">read</text>
+
+<rect x="40" y="448" width="1120" height="150" rx="14" fill="var(--capbg)" stroke="var(--cap)"/>
+<text x="58" y="470" class="zttl" fill="var(--cap)">② CAPTURE → PROMOTE · grow</text>
+<g>
+<rect x="70" y="500" width="180" height="64" rx="9" class="box" stroke="var(--cap)"/><text x="160" y="528" text-anchor="middle" class="ttl">Capture + Import</text><text x="160" y="547" text-anchor="middle" class="sub">sessions · ChatGPT export</text>
+<rect x="280" y="500" width="150" height="64" rx="9" class="box" stroke="var(--cap)"/><text x="355" y="528" text-anchor="middle" class="ttl">session_log</text><text x="355" y="547" text-anchor="middle" class="sub">redacted · backdated</text><rect x="386" y="505" width="32" height="14" rx="7" fill="var(--capbg)" stroke="var(--cap)"/><text x="402" y="515" text-anchor="middle" class="pill" fill="var(--cap)">PG</text>
+<rect x="460" y="500" width="180" height="64" rx="9" class="box" stroke="var(--cap)"/><text x="550" y="528" text-anchor="middle" class="ttl">reflect</text><text x="550" y="547" text-anchor="middle" class="sub">extract facts · dedupe</text><rect x="586" y="505" width="46" height="14" rx="7" fill="var(--capbg)" stroke="var(--cap)"/><text x="609" y="515" text-anchor="middle" class="pill" fill="var(--cap)">qwen3</text>
+<rect x="670" y="500" width="180" height="64" rx="9" class="box" stroke="var(--cap)"/><text x="760" y="528" text-anchor="middle" class="ttl">Review queue</text><text x="760" y="547" text-anchor="middle" class="sub">candidate_memories</text><rect x="806" y="505" width="32" height="14" rx="7" fill="var(--capbg)" stroke="var(--cap)"/><text x="822" y="515" text-anchor="middle" class="pill" fill="var(--cap)">PG</text>
+<rect x="880" y="500" width="200" height="64" rx="9" class="box" stroke="var(--cap)"/><text x="980" y="528" text-anchor="middle" class="ttl">Human review</text><text x="980" y="547" text-anchor="middle" class="sub">approve · edit · reject</text>
+</g>
+<path class="conn" d="M250,532 L274,532" marker-end="url(#arw)"/>
+<path class="conn" d="M430,532 L454,532" marker-end="url(#arw)"/>
+<path class="conn" d="M640,532 L664,532" marker-end="url(#arw)"/>
+<path class="conn" d="M850,532 L874,532" marker-end="url(#arw)"/>
+<path class="conn" d="M980,500 L980,432 L662,432 L662,418" marker-end="url(#arw)"/>
+<text x="830" y="426" text-anchor="middle" class="lbl" fill="var(--cap)">promote → memories (backdated)</text>
+
+<rect x="40" y="630" width="1120" height="150" rx="14" fill="var(--mntbg)" stroke="var(--mnt)"/>
+<text x="58" y="652" class="zttl" fill="var(--mnt)">③ MAINTENANCE · curate (scheduler)</text>
+<g>
+<rect x="70" y="684" width="160" height="64" rx="9" class="box" stroke="var(--mnt)"/><text x="150" y="712" text-anchor="middle" class="ttl">Scheduler</text><text x="150" y="731" text-anchor="middle" class="sub">60s tick</text>
+<rect x="300" y="684" width="200" height="64" rx="9" class="box" stroke="var(--mnt)"/><text x="400" y="712" text-anchor="middle" class="ttl">dream</text><text x="400" y="731" text-anchor="middle" class="sub">merge · refine · link</text><rect x="446" y="689" width="46" height="14" rx="7" fill="var(--mntbg)" stroke="var(--mnt)"/><text x="469" y="699" text-anchor="middle" class="pill" fill="var(--mnt)">qwen3</text>
+<rect x="540" y="684" width="200" height="64" rx="9" class="box" stroke="var(--mnt)"/><text x="640" y="712" text-anchor="middle" class="ttl">forget</text><text x="640" y="731" text-anchor="middle" class="sub">decay · supersede</text><rect x="686" y="689" width="46" height="14" rx="7" fill="var(--mntbg)" stroke="var(--mnt)"/><text x="709" y="699" text-anchor="middle" class="pill" fill="var(--mnt)">qwen3</text>
+<rect x="780" y="684" width="180" height="64" rx="9" class="box" stroke="var(--mnt)"/><text x="870" y="712" text-anchor="middle" class="ttl">freeze</text><text x="870" y="731" text-anchor="middle" class="sub">snapshot</text><rect x="906" y="689" width="50" height="14" rx="7" fill="var(--mntbg)" stroke="var(--mnt)"/><text x="931" y="699" text-anchor="middle" class="pill" fill="var(--mnt)">pg_dump</text>
+</g>
+<path class="conn" d="M150,684 L150,668 L870,668"/>
+<path class="conn" d="M400,668 L400,684" marker-end="url(#arw)"/>
+<path class="conn" d="M640,668 L640,684" marker-end="url(#arw)"/>
+<path class="conn" d="M870,668 L870,684" marker-end="url(#arw)"/>
+<path class="conn" d="M1120,684 L1120,440 L700,440 L700,418" marker-end="url(#arw)"/>
+<text x="1010" y="434" text-anchor="middle" class="lbl" fill="var(--mnt)">curate · reversible</text>
+</svg>
